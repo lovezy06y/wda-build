@@ -9,7 +9,7 @@
 #   · 打包前删 Frameworks/XC*，让 XCTest 从设备自带开发者库解析（Appium 官方建议）
 #
 # 本文件相对原版的改动：仅一处 —— 显式锁定 runner 与 Xcode，避免 macos-latest 漂移。
-# 原版用 macos-latest；这里改成 macos-27 + 显式选 Xcode_27.2，使产物 SDK 更贴近设备 iOS 27.3。
+# 原版用 macos-latest；这里改成 macos-27 + 显式选 Xcode_26.6，使产物 SDK 更贴近设备 iOS 27.3。
 name: Build WDA
 
 on:
@@ -18,11 +18,11 @@ on:
       xcode_version:
         description: 'Xcode to use'
         required: false
-        default: '27.2'
+        default: '26.6'
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26
     steps:
       - name: Show runner and Xcode
         run: |
