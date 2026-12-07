@@ -22,7 +22,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-27
+    runs-on: macos-latest
     steps:
       - name: Show runner and Xcode
         run: |
