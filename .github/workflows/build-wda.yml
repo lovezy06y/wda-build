@@ -1,14 +1,46 @@
-# 放到你自己仓库的 .github/workflows/build-wda.yml，然后在 Actions 页手动运行。
-# 产物是未签名的 WebDriverAgentRunner.ipa，之后用 Sideloadly 签名并安装到手机。
+# 放到你仓库的 .github/workflows/build-wda.yml，然后在 Actions 页手动运行（workflow_dispatch）。
+# 产物是未签名的 WebDriverAgentRunner.ipa，之后用 Sideloadly 签名并安装。
+#
+# 来源：flygonpeter-blip/wda-build（★0, 2026-11-10），已核对其 original 全文，
+# 它是 6 个候选仓里唯一在注释里明确写着「手机是 iOS 27」并按 Xcode 27 修过的：
+#   · runs-on: macos-latest（当前指向 macOS 27 runner，Xcode 27.1 为 default，SDK 含 iphoneos27.2）
+#   · IPHONEOS_DEPLOYMENT_TARGET=15.0（WDA 默认 12.0 < Xcode 27 最低 15.0，会构建失败）
+#   · CODE_SIGNING_ALLOWED=NO / REQUIRED=NO / IDENTITY=""（无开发者团队必须）
+#   · 打包前删 Frameworks/XC*，让 XCTest 从设备自带开发者库解析（Appium 官方建议）
+#
+# 本文件相对原版的改动：仅一处 —— 显式锁定 runner 与 Xcode，避免 macos-latest 漂移。
+# 原版用 macos-latest；这里改成 macos-27 + 显式选 Xcode_27.2，使产物 SDK 更贴近设备 iOS 27.3。
 name: Build WDA
 
 on:
   workflow_dispatch:
+    inputs:
+      xcode_version:
+        description: 'Xcode to use'
+        required: false
+        default: '27.2'
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-27
     steps:
+      - name: Show runner and Xcode
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Select Xcode
+        run: |
+          XC="${{ github.event.inputs.xcode_version }}"
+          if [ -d "/Applications/Xcode_${XC}.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_${XC}.app"
+          else
+            echo "Xcode_${XC}.app 不存在，保持默认"; ls /Applications | grep -i xcode
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
       - name: Clone WebDriverAgent
         run: git clone --depth 1 https://github.com/appium/WebDriverAgent.git
 
@@ -23,8 +55,7 @@ jobs:
             -derivedDataPath "$GITHUB_WORKSPACE/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             IPHONEOS_DEPLOYMENT_TARGET=15.0
-          # WDA 默认部署目标是 12.0，低于 Xcode 27 的最低要求 15.0，会导致构建失败；
-          # 手机是 iOS 27，把目标提到 15.0 不影响使用。
+          # WDA 默认部署目标 12.0，低于 Xcode 27 最低要求 15.0，会构建失败；手机 iOS 27，提到 15.0 不影响使用。
 
       - name: Package ipa
         run: |
@@ -34,6 +65,7 @@ jobs:
           # 让 XCTest 依赖从手机自带的开发者支持库解析（PlugIns 里的 WebDriverAgentLib 不动）。
           rm -rf Payload/WebDriverAgentRunner-Runner.app/Frameworks/XC*
           zip -qry WebDriverAgentRunner.ipa Payload
+          ls -la WebDriverAgentRunner.ipa
 
       - uses: actions/upload-artifact@v4
         with:
