@@ -3,13 +3,14 @@
 #
 # 来源：flygonpeter-blip/wda-build（★0, 2026-11-10），已核对其 original 全文，
 # 它是 6 个候选仓里唯一在注释里明确写着「手机是 iOS 27」并按 Xcode 27 修过的：
-#   · runs-on: macos-latest（当前指向 macOS 27 runner，Xcode 27.1 为 default，SDK 含 iphoneos27.2）
+#   · runs-on: macos-latest（官方表：macos-latest = macOS 26 Arm64，Xcode 26.6 为 default，iOS SDK 最高 26.5）
 #   · IPHONEOS_DEPLOYMENT_TARGET=15.0（WDA 默认 12.0 < Xcode 27 最低 15.0，会构建失败）
 #   · CODE_SIGNING_ALLOWED=NO / REQUIRED=NO / IDENTITY=""（无开发者团队必须）
 #   · 打包前删 Frameworks/XC*，让 XCTest 从设备自带开发者库解析（Appium 官方建议）
 #
 # 本文件相对原版的改动：仅一处 —— 显式锁定 runner 与 Xcode，避免 macos-latest 漂移。
-# 原版用 macos-latest；这里改成 macos-27 + 显式选 Xcode_26.6，使产物 SDK 更贴近设备 iOS 27.3。
+# 本版用 macos-26（明确标签，非 latest）+ 显式选 Xcode_26.6。
+# 注：不存在 macos-27 标签；Xcode 27 只出现在尚未放出的 macOS 27 预览镜像里，稳定池最高是 Xcode 26.6 / iOS SDK 26.5。
 name: Build WDA
 
 on:
